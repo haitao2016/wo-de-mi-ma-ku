@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KeyVault 密码管理器</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --color-background-primary:#fff;
+  --color-background-secondary:#f5f5f4;
+  --color-background-tertiary:#eeede9;
+  --color-background-info:#e6f1fb;
+  --color-background-warning:#faeeda;
+  --color-text-primary:#1a1a1a;
+  --color-text-secondary:#555;
+  --color-text-tertiary:#999;
+  --color-text-info:#185fa5;
+  --color-text-warning:#854f0b;
+  --color-border-tertiary:rgba(0,0,0,0.12);
+  --color-border-secondary:rgba(0,0,0,0.22);
+  --color-border-info:rgba(24,95,165,0.4);
+  --font-sans:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --font-mono:'SF Mono','Fira Code','Consolas',monospace;
+  --border-radius-md:8px;
+  --border-radius-lg:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --color-background-primary:#1e1e1e;
+    --color-background-secondary:#2a2a2a;
+    --color-background-tertiary:#242424;
+    --color-background-info:#0c2a45;
+    --color-background-warning:#3a2205;
+    --color-text-primary:#f0f0f0;
+    --color-text-secondary:#aaa;
+    --color-text-tertiary:#666;
+    --color-text-info:#5da8f4;
+    --color-text-warning:#f0a030;
+    --color-border-tertiary:rgba(255,255,255,0.1);
+    --color-border-secondary:rgba(255,255,255,0.2);
+    --color-border-info:rgba(93,168,244,0.4);
+  }
+}
+body{font-family:var(--font-sans);font-size:14px;color:var(--color-text-primary);background:var(--color-background-tertiary);height:100vh;display:flex;align-items:center;justify-content:center}
+.app{display:flex;height:620px;width:900px;max-width:100vw;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);overflow:hidden;background:var(--color-background-primary);position:relative}
+.sidebar{width:220px;background:var(--color-background-secondary);border-right:0.5px solid var(--color-border-tertiary);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-header{padding:16px;border-bottom:0.5px solid var(--color-border-tertiary)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:500;font-size:15px}
+.logo-icon{width:28px;height:28px;background:#185FA5;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+.sidebar-nav{padding:8px;flex:1;overflow-y:auto}
+.nav-section{margin-bottom:16px}
+.nav-label{font-size:11px;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:0.06em;padding:4px 8px 6px;font-weight:500}
+.nav-item{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--border-radius-md);cursor:pointer;color:var(--color-text-secondary);font-size:13px;transition:background 0.15s;user-select:none}
+.nav-item:hover{background:var(--color-background-primary);color:var(--color-text-primary)}
+.nav-item.active{background:var(--color-background-primary);color:#185FA5;font-weight:500}
+.nav-item i{font-size:16px;opacity:0.8}
+.nav-item .badge{margin-left:auto;background:var(--color-background-info);color:var(--color-text-info);font-size:11px;padding:1px 6px;border-radius:10px;font-weight:500}
+.sidebar-footer{padding:10px;border-top:0.5px solid var(--color-border-tertiary)}
+.avatar-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:var(--border-radius-md);cursor:pointer}
+.avatar-row:hover{background:var(--color-background-primary)}
+.avatar{width:30px;height:30px;border-radius:50%;background:#185FA5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:500;flex-shrink:0}
+.avatar-info{flex:1;min-width:0}
+.avatar-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.avatar-plan{font-size:11px;color:var(--color-text-tertiary)}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.toolbar{padding:10px 16px;border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;gap:10px}
+.search-wrap{flex:1;position:relative}
+.search-wrap i{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:15px;color:var(--color-text-tertiary)}
+.search-input{width:100%;height:34px;padding:0 10px 0 34px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);font-size:13px;color:var(--color-text-primary);outline:none}
+.search-input:focus{border-color:var(--color-border-info)}
+.btn{height:34px;padding:0 12px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:transparent;cursor:pointer;font-size:13px;color:var(--color-text-primary);display:flex;align-items:center;gap:6px;white-space:nowrap;transition:background 0.15s}
+.btn:hover{background:var(--color-background-secondary)}
+.btn-primary{background:#185FA5;color:#fff;border-color:#185FA5}
+.btn-primary:hover{background:#0C447C;border-color:#0C447C;color:#fff}
+.list-area{display:flex;flex:1;min-height:0}
+.item-list{width:300px;border-right:0.5px solid var(--color-border-tertiary);display:flex;flex-direction:column;flex-shrink:0}
+.list-header{padding:10px 14px;border-bottom:0.5px solid var(--color-border-tertiary);display:flex;align-items:center;justify-content:space-between}
+.list-title{font-size:13px;font-weight:500}
+.list-count{font-size:12px;color:var(--color-text-tertiary)}
+.list-scroll{flex:1;overflow-y:auto}
+.item-row{display:flex;align-items:center;gap:10px;padding:10px 14px;cursor:pointer;border-bottom:0.5px solid var(--color-border-tertiary);transition:background 0.12s;user-select:none}
+.item-row:hover{background:var(--color-background-secondary)}
+.item-row.selected{background:var(--color-background-info)}
+.item-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;font-weight:700;color:#fff}
+.item-info{flex:1;min-width:0}
+.item-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-user{font-size:12px;color:var(--color-text-tertiary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-fav{font-size:14px;color:var(--color-text-tertiary);flex-shrink:0}
+.item-fav.on{color:#EF9F27}
+.detail-panel{flex:1;display:flex;flex-direction:column;min-width:0}
+.detail-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--color-text-tertiary);gap:8px}
+.detail-empty i{font-size:36px;opacity:0.3}
+.detail-scroll{flex:1;overflow-y:auto;padding:20px}
+.detail-header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.detail-icon{width:48px;height:48px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:#fff;flex-shrink:0}
+.detail-title{font-size:18px;font-weight:500}
+.detail-subtitle{font-size:13px;color:var(--color-text-secondary);margin-top:2px}
+.detail-actions{display:flex;gap:6px;margin-left:auto}
+.field-group{margin-bottom:16px}
+.field-label{font-size:12px;color:var(--color-text-tertiary);margin-bottom:4px;font-weight:500}
+.field-value{display:flex;align-items:center;gap:8px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:8px 12px;font-size:13px}
+.field-value span{flex:1;font-family:var(--font-mono);letter-spacing:0.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.field-btn{background:none;border:none;cursor:pointer;color:var(--color-text-tertiary);padding:2px;border-radius:4px;display:flex;align-items:center;font-size:15px;transition:color 0.15s}
+.field-btn:hover{color:var(--color-text-primary)}
+.strength-bar{display:flex;gap:4px;margin-top:6px}
+.strength-seg{height:4px;flex:1;border-radius:2px}
+.strength-label{font-size:11px;margin-top:4px}
+.tag-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.tag{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--color-background-info);color:var(--color-text-info);font-weight:500}
+.divider{height:0.5px;background:var(--color-border-tertiary);margin:16px 0}
+.section-label{font-size:11px;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:0.06em;font-weight:500;margin-bottom:10px}
+.totp-box{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:12px;display:flex;align-items:center;gap:12px}
+.totp-code{font-size:22px;font-weight:500;font-family:var(--font-mono);letter-spacing:0.12em;color:#185FA5;flex:1}
+.totp-timer{font-size:12px;color:var(--color-text-tertiary)}
+.modal-backdrop{display:none;position:absolute;inset:0;background:rgba(0,0,0,0.4);z-index:10;align-items:center;justify-content:center;border-radius:var(--border-radius-lg)}
+.modal-backdrop.open{display:flex}
+.modal{background:var(--color-background-primary);border-radius:var(--border-radius-lg);width:360px;border:0.5px solid var(--color-border-secondary);padding:20px}
+.modal-title{font-size:16px;font-weight:500;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.form-field{margin-bottom:12px}
+.form-field label{display:block;font-size:12px;color:var(--color-text-secondary);margin-bottom:4px;font-weight:500}
+.form-field input,.form-field select{width:100%;height:36px;padding:0 10px;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);font-size:13px;color:var(--color-text-primary);outline:none;font-family:var(--font-sans)}
+.form-field input:focus,.form-field select:focus{border-color:var(--color-border-info)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.gen-row{display:flex;align-items:center;gap:6px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:8px 12px;margin-bottom:10px}
+.gen-pwd{flex:1;font-family:var(--font-mono);font-size:13px;letter-spacing:0.03em;color:var(--color-text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#185FA5;color:#fff;padding:6px 14px;border-radius:8px;font-size:12px;z-index:99;pointer-events:none;white-space:nowrap;animation:fadein 0.2s}
+@keyframes fadein{from{opacity:0;transform:translateX(-50%) translateY(6px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<div class="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">
+      <div class="logo-icon"><i class="ti ti-shield-lock"></i></div>
+      KeyVault
+    </div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">
+      <div class="nav-label">密码库</div>
+      <div class="nav-item active" onclick="filterItems(this,'all')"><i class="ti ti-layout-grid"></i>全部条目<span class="badge" id="totalBadge">12</span></div>
+      <div class="nav-item" onclick="filterItems(this,'fav')"><i class="ti ti-star"></i>收藏夹</div>
+      <div class="nav-item" onclick="openModal()"><i class="ti ti-plus"></i>添加条目</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">分类</div>
+      <div class="nav-item" onclick="filterItems(this,'login')"><i class="ti ti-key"></i>登录密码</div>
+      <div class="nav-item" onclick="filterItems(this,'card')"><i class="ti ti-credit-card"></i>支付卡</div>
+      <div class="nav-item" onclick="filterItems(this,'note')"><i class="ti ti-notes"></i>安全笔记</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">工具</div>
+      <div class="nav-item" onclick="showGenModal()"><i class="ti ti-wand"></i>密码生成器</div>
+      <div class="nav-item"><i class="ti ti-shield-check"></i>安全检查<span class="badge" style="background:var(--color-background-warning);color:var(--color-text-warning)">2</span></div>
+    </div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="avatar-row">
+      <div class="avatar">张</div>
+      <div class="avatar-info">
+        <div class="avatar-name">张明远</div>
+        <div class="avatar-plan">高级版</div>
+      </div>
+      <i class="ti ti-dots" style="font-size:16px;color:var(--color-text-tertiary)"></i>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="toolbar">
+    <div class="search-wrap">
+      <i class="ti ti-search"></i>
+      <input class="search-input" type="search" placeholder="搜索条目…" id="searchInput" oninput="searchItems(this.value)">
+    </div>
+    <button class="btn" onclick="toggleSort()"><i class="ti ti-arrows-sort"></i>排序</button>
+    <button class="btn btn-primary" onclick="openModal()"><i class="ti ti-plus"></i>新建</button>
+  </div>
+  <div class="list-area">
+    <div class="item-list">
+      <div class="list-header">
+        <span class="list-title" id="listTitle">全部条目</span>
+        <span class="list-count" id="listCount">12 条</span>
+      </div>
+      <div class="list-scroll" id="itemList"></div>
+    </div>
+    <div class="detail-panel">
+      <div class="detail-empty" id="detailEmpty">
+        <i class="ti ti-lock"></i>
+        <span>选择一条记录查看详情</span>
+      </div>
+      <div id="detailContent" style="display:none;flex:1;overflow-y:auto;padding:20px;"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="addModal">
+  <div class="modal">
+    <div class="modal-title">添加新条目 <button class="field-btn" onclick="closeModal()"><i class="ti ti-x"></i></button></div>
+    <div class="form-field"><label>条目类型</label>
+      <select id="newType"><option value="login">登录密码</option><option value="card">支付卡</option><option value="note">安全笔记</option></select>
+    </div>
+    <div class="form-field"><label>名称</label><input id="newName" type="text" placeholder="如：GitHub"></div>
+    <div class="form-field"><label>用户名 / 邮箱</label><input id="newUser" type="text" placeholder="user@example.com"></div>
+    <div class="form-field"><label>密码</label>
+      <div style="display:flex;gap:6px">
+        <input id="newPass" type="text" placeholder="输入或生成密码" style="flex:1">
+        <button class="btn" onclick="genForForm()">生成</button>
+      </div>
+    </div>
+    <div class="form-field"><label>网址</label><input id="newUrl" type="text" placeholder="https://"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveNew()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="genModal">
+  <div class="modal">
+    <div class="modal-title">密码生成器 <button class="field-btn" onclick="closeGenModal()"><i class="ti ti-x"></i></button></div>
+    <div class="gen-row">
+      <span class="gen-pwd" id="genPwd">Kx9#mP2!vLqR</span>
+      <button class="field-btn" onclick="copyGenPwd()" title="复制"><i class="ti ti-copy"></i></button>
+      <button class="field-btn" onclick="regenerate()" title="重新生成"><i class="ti ti-refresh"></i></button>
+    </div>
+    <div class="form-field"><label>长度：<span id="lenVal">16</span></label><input type="range" min="8" max="64" value="16" id="lenSlider" oninput="updateLen(this.value)"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:13px;margin-bottom:4px">
+      <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="opt-upper" checked onchange="regenerate()"> 大写字母</label>
+      <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="opt-num" checked onchange="regenerate()"> 数字</label>
+      <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="opt-sym" checked onchange="regenerate()"> 符号</label>
+      <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="opt-ambig" onchange="regenerate()"> 去除歧义字符</label>
+    </div>
+    <div class="modal-actions"><button class="btn" onclick="closeGenModal()">关闭</button></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const COLORS=['#185FA5','#0F6E56','#993C1D','#993556','#533AB7','#3B6D11','#854F0B'];
+const items=[
+  {id:1,type:'login',name:'GitHub',user:'zhangmy@dev.com',pass:'K#9mPv2!qLxR',url:'github.com',fav:true,folder:'开发',strength:4,totp:'837 291',tags:['工作','代码']},
+  {id:2,type:'login',name:'Google 账户',user:'zhangmy@gmail.com',pass:'gP3$wXn7!aQe',url:'accounts.google.com',fav:true,folder:'个人',strength:4,tags:['常用']},
+  {id:3,type:'login',name:'阿里云控制台',user:'zhangmingyuan',pass:'aLiY#2024!Kx',url:'aliyun.com',fav:false,folder:'工作',strength:3,tags:['工作','服务器']},
+  {id:4,type:'login',name:'掘金',user:'zhangmy@dev.com',pass:'juejin2024',url:'juejin.cn',fav:false,folder:'开发',strength:2,tags:['技术']},
+  {id:5,type:'card',name:'招商银行信用卡',user:'**** **** **** 8821',pass:'',url:'',fav:false,folder:'金融',number:'5234 8821',exp:'09/27',cvv:'382',tags:['银行','信用卡']},
+  {id:6,type:'login',name:'Notion',user:'zhangmy@dev.com',pass:'N0t!on_2024#Qp',url:'notion.so',fav:false,folder:'效率',strength:4,tags:['工作','笔记']},
+  {id:7,type:'login',name:'微信公众平台',user:'wx_zhangmy',pass:'WeChat#2024!mp',url:'mp.weixin.qq.com',fav:false,folder:'工作',strength:3,tags:['社交']},
+  {id:8,type:'note',name:'服务器 SSH 密钥',user:'安全笔记',pass:'',url:'',fav:false,folder:'开发',noteContent:'-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA0Z3VS5...\n[已加密存储]',tags:['服务器','密钥']},
+  {id:9,type:'login',name:'Figma',user:'zhangmy@design.io',pass:'Fig#ma2024!Kx9',url:'figma.com',fav:false,folder:'设计',strength:4,tags:['设计']},
+  {id:10,type:'login',name:'Netflix',user:'zhangmy@gmail.com',pass:'nfx$Stream22!',url:'netflix.com',fav:false,folder:'娱乐',strength:3,tags:['娱乐']},
+  {id:11,type:'login',name:'京东',user:'138****9201',pass:'JD#shop2024',url:'jd.com',fav:false,folder:'购物',strength:2,tags:['购物']},
+  {id:12,type:'card',name:'建设银行储蓄卡',user:'**** **** **** 3317',pass:'',url:'',fav:false,folder:'金融',number:'6217 3317',exp:'12/28',cvv:'201',tags:['银行','储蓄']},
+];
+let filtered=[...items],selectedId=null,showPass={},totpInterval=null,sortAsc=true,currentPwd='';
+function colorFor(n){return COLORS[n.charCodeAt(0)%COLORS.length]}
+function strengthColor(s){return['','#E24B4A','#EF9F27','#EF9F27','#1D9E75','#0F6E56'][s]||'#888'}
+function strengthLabel(s){return['','较弱','一般','良好','强','非常强'][s]||''}
+function renderList(){
+  const el=document.getElementById('itemList');
+  el.innerHTML='';
+  if(!filtered.length){el.innerHTML='<div style="padding:24px;text-align:center;color:var(--color-text-tertiary);font-size:13px">没有找到条目</div>';return}
+  document.getElementById('listCount').textContent=filtered.length+' 条';
+  filtered.forEach(item=>{
+    const d=document.createElement('div');
+    d.className='item-row'+(selectedId===item.id?' selected':'');
+    d.onclick=()=>selectItem(item.id);
+    d.innerHTML=`<div class="item-icon" style="background:${colorFor(item.name)}">${item.name.slice(0,1)}</div>
+    <div class="item-info"><div class="item-name">${item.name}</div><div class="item-user">${item.user}</div></div>
+    <i class="ti ${item.fav?'ti-star-filled':'ti-star'} item-fav${item.fav?' on':''}"></i>`;
+    el.appendChild(d);
+  });
+}
+function selectItem(id){
+  selectedId=id;showPass={};renderList();
+  const item=items.find(x=>x.id===id);
+  document.getElementById('detailEmpty').style.display='none';
+  const dc=document.getElementById('detailContent');
+  dc.style.display='block';
+  if(item.type==='login')renderLoginDetail(item,dc);
+  else if(item.type==='card')renderCardDetail(item,dc);
+  else renderNoteDetail(item,dc);
+  startTotp();
+}
+function renderLoginDetail(item,dc){
+  const s=item.strength||0;
+  const segs=[1,2,3,4].map(i=>`<div class="strength-seg" style="background:${i<=s?strengthColor(s):'var(--color-border-tertiary)'}"></div>`).join('');
+  dc.innerHTML=`
+  <div class="detail-header">
+    <div class="detail-icon" style="background:${colorFor(item.name)}">${item.name.slice(0,1)}</div>
+    <div><div class="detail-title">${item.name}</div><div class="detail-subtitle">${item.url||'无网址'}</div></div>
+    <div class="detail-actions">
+      <button class="btn" onclick="toggleFav(${item.id})" title="${item.fav?'取消收藏':'收藏'}"><i class="ti ${item.fav?'ti-star-filled':'ti-star'}"></i></button>
+      <button class="btn" onclick="copyField('${item.pass}','密码')"><i class="ti ti-copy"></i> 复制密码</button>
+    </div>
+  </div>
+  <div class="field-group"><div class="field-label">用户名</div>
+    <div class="field-value"><span>${item.user}</span><button class="field-btn" onclick="copyField('${item.user}','用户名')"><i class="ti ti-copy"></i></button></div>
+  </div>
+  <div class="field-group"><div class="field-label">密码</div>
+    <div class="field-value">
+      <span id="passSpan${item.id}">••••••••••••</span>
+      <button class="field-btn" onclick="togglePass(${item.id},'${item.pass}')" id="eyeBtn${item.id}"><i class="ti ti-eye" id="eyeIcon${item.id}"></i></button>
+      <button class="field-btn" onclick="copyField('${item.pass}','密码')"><i class="ti ti-copy"></i></button>
+    </div>
+    <div class="strength-bar">${segs}</div>
+    <div class="strength-label" style="color:${strengthColor(s)};font-size:12px">${strengthLabel(s)}</div>
+  </div>
+  ${item.url?`<div class="field-group"><div class="field-label">网址</div>
+    <div class="field-value"><span>${item.url}</span><a href="https://${item.url}" target="_blank" class="field-btn" title="打开"><i class="ti ti-external-link"></i></a></div>
+  </div>`:''}
+  ${item.totp?`<div class="divider"></div>
+  <div class="section-label">两步验证（TOTP）</div>
+  <div class="totp-box">
+    <i class="ti ti-device-mobile" style="font-size:20px;color:#185FA5"></i>
+    <div class="totp-code" id="totpCode">${item.totp}</div>
+    <div class="totp-timer" id="totpTimer">29s</div>
+    <button class="field-btn" onclick="copyField('${item.totp}','验证码')"><i class="ti ti-copy"></i></button>
+  </div>`:''}
+  <div class="divider"></div>
+  <div class="section-label">标签</div>
+  <div class="tag-row">${(item.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+  <div class="divider"></div>
+  <div class="field-group"><div class="field-label">文件夹</div>
+    <div style="font-size:13px;color:var(--color-text-secondary);padding:4px 0">${item.folder||'未分类'}</div>
+  </div>`;
+}
+function renderCardDetail(item,dc){
+  dc.innerHTML=`
+  <div class="detail-header">
+    <div class="detail-icon" style="background:${colorFor(item.name)}"><i class="ti ti-credit-card" style="font-size:22px"></i></div>
+    <div><div class="detail-title">${item.name}</div><div class="detail-subtitle">支付卡</div></div>
+    <div class="detail-actions"><button class="btn" onclick="toggleFav(${item.id})"><i class="ti ${item.fav?'ti-star-filled':'ti-star'}"></i></button></div>
+  </div>
+  <div style="background:linear-gradient(135deg,#185FA5,#0C447C);border-radius:12px;padding:20px 20px 16px;margin-bottom:18px;color:#fff">
+    <div style="font-size:11px;opacity:0.7;margin-bottom:14px">CREDIT CARD</div>
+    <div style="font-size:16px;letter-spacing:0.18em;font-family:var(--font-mono);margin-bottom:14px">${item.number||'**** **** **** ****'}</div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;opacity:0.85"><span>${item.user}</span><span>到期 ${item.exp}</span></div>
+  </div>
+  <div class="field-group"><div class="field-label">卡号</div>
+    <div class="field-value"><span>${item.number}</span><button class="field-btn" onclick="copyField('${item.number}','卡号')"><i class="ti ti-copy"></i></button></div>
+  </div>
+  <div class="field-group"><div class="field-label">有效期</div><div class="field-value"><span>${item.exp}</span></div></div>
+  <div class="field-group"><div class="field-label">安全码（CVV）</div>
+    <div class="field-value"><span id="cvvSpan${item.id}">•••</span>
+      <button class="field-btn" onclick="toggleCvv(${item.id},'${item.cvv}')"><i class="ti ti-eye" id="cvvEye${item.id}"></i></button>
+      <button class="field-btn" onclick="copyField('${item.cvv}','CVV')"><i class="ti ti-copy"></i></button>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="section-label">标签</div>
+  <div class="tag-row">${(item.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>`;
+}
+function renderNoteDetail(item,dc){
+  dc.innerHTML=`
+  <div class="detail-header">
+    <div class="detail-icon" style="background:${colorFor(item.name)}"><i class="ti ti-notes" style="font-size:22px"></i></div>
+    <div><div class="detail-title">${item.name}</div><div class="detail-subtitle">安全笔记</div></div>
+    <div class="detail-actions"><button class="btn" onclick="toggleFav(${item.id})"><i class="ti ${item.fav?'ti-star-filled':'ti-star'}"></i></button></div>
+  </div>
+  <div class="field-group"><div class="field-label">内容</div>
+    <div style="background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:12px;font-size:12px;font-family:var(--font-mono);line-height:1.6;white-space:pre-wrap;color:var(--color-text-secondary)">${item.noteContent}</div>
+  </div>
+  <div class="divider"></div>
+  <div class="section-label">标签</div>
+  <div class="tag-row">${(item.tags||[]).map(t=>`<span class="tag">${t}</span>`).join('')}</div>`;
+}
+function togglePass(id,pass){
+  showPass[id]=!showPass[id];
+  const s=document.getElementById('passSpan'+id);
+  const e=document.getElementById('eyeIcon'+id);
+  if(s)s.textContent=showPass[id]?pass:'••••••••••••';
+  if(e)e.className=showPass[id]?'ti ti-eye-off':'ti ti-eye';
+}
+function toggleCvv(id,cvv){
+  showPass['cvv'+id]=!showPass['cvv'+id];
+  const s=document.getElementById('cvvSpan'+id);
+  const e=document.getElementById('cvvEye'+id);
+  if(s)s.textContent=showPass['cvv'+id]?cvv:'•••';
+  if(e)e.className=showPass['cvv'+id]?'ti ti-eye-off':'ti ti-eye';
+}
+function toggleFav(id){
+  const item=items.find(x=>x.id===id);
+  if(item)item.fav=!item.fav;
+  renderList();selectItem(id);
+}
+let toastTimer=null;
+function copyField(val,label){
+  try{navigator.clipboard.writeText(val)}catch(e){}
+  document.querySelectorAll('.toast').forEach(t=>t.remove());
+  const toast=document.createElement('div');
+  toast.className='toast';toast.textContent=label+' 已复制';
+  document.getElementById('app').appendChild(toast);
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.remove(),1600);
+}
+function filterItems(el,filter){
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  el.classList.add('active');
+  const titles={'all':'全部条目','fav':'收藏夹','login':'登录密码','card':'支付卡','note':'安全笔记'};
+  document.getElementById('listTitle').textContent=titles[filter]||'条目';
+  if(filter==='all')filtered=[...items];
+  else if(filter==='fav')filtered=items.filter(x=>x.fav);
+  else filtered=items.filter(x=>x.type===filter);
+  selectedId=null;
+  document.getElementById('detailEmpty').style.display='flex';
+  document.getElementById('detailContent').style.display='none';
+  renderList();
+}
+function searchItems(q){
+  const lq=q.toLowerCase();
+  filtered=items.filter(x=>x.name.toLowerCase().includes(lq)||x.user.toLowerCase().includes(lq)||(x.url&&x.url.toLowerCase().includes(lq)));
+  document.getElementById('listCount').textContent=filtered.length+' 条';
+  renderList();
+}
+function toggleSort(){
+  sortAsc=!sortAsc;
+  filtered.sort((a,b)=>sortAsc?a.name.localeCompare(b.name,'zh'):b.name.localeCompare(a.name,'zh'));
+  renderList();
+}
+function openModal(){document.getElementById('addModal').classList.add('open')}
+function closeModal(){document.getElementById('addModal').classList.remove('open')}
+function saveNew(){
+  const name=document.getElementById('newName').value.trim();
+  if(!name){alert('请输入名称');return}
+  const newItem={id:Date.now(),type:document.getElementById('newType').value,name,user:document.getElementById('newUser').value,pass:document.getElementById('newPass').value,url:document.getElementById('newUrl').value,fav:false,folder:'未分类',strength:3,tags:[]};
+  items.unshift(newItem);filtered=[...items];
+  document.getElementById('listCount').textContent=filtered.length+' 条';
+  document.getElementById('totalBadge').textContent=items.length;
+  closeModal();renderList();selectItem(newItem.id);
+  ['newName','newUser','newPass','newUrl'].forEach(id=>{document.getElementById(id).value=''});
+}
+function showGenModal(){generatePwd();document.getElementById('genModal').classList.add('open')}
+function closeGenModal(){document.getElementById('genModal').classList.remove('open')}
+function generatePwd(){
+  const len=parseInt(document.getElementById('lenSlider').value);
+  const upper=document.getElementById('opt-upper').checked;
+  const num=document.getElementById('opt-num').checked;
+  const sym=document.getElementById('opt-sym').checked;
+  const ambig=document.getElementById('opt-ambig').checked;
+  let chars='abcdefghijkmnopqrstuvwxyz';
+  if(upper)chars+='ABCDEFGHJKLMNPQRSTUVWXYZ';
+  if(num)chars+='23456789';
+  if(sym)chars+='!@#$%^&*';
+  if(!ambig){chars+='IiOol10'}
+  if(chars.length<4)chars='abcdefghijklmnopqrstuvwxyz';
+  let pwd='';for(let i=0;i<len;i++)pwd+=chars[Math.floor(Math.random()*chars.length)];
+  currentPwd=pwd;document.getElementById('genPwd').textContent=pwd;
+}
+function regenerate(){generatePwd()}
+function updateLen(v){document.getElementById('lenVal').textContent=v;generatePwd()}
+function copyGenPwd(){copyField(currentPwd,'生成的密码')}
+function genForForm(){generatePwd();document.getElementById('newPass').value=currentPwd;}
+function startTotp(){
+  if(totpInterval)clearInterval(totpInterval);
+  let t=29;
+  function tick(){const el=document.getElementById('totpTimer');if(el)el.textContent=t+'s';t--;if(t<0)t=29;}
+  tick();totpInterval=setInterval(tick,1000);
+}
+renderList();
+</script>
+</body>
+</html>
